@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyView - Sol, Lua & Tempo Real</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0a0e1a;
+  --bg-card: rgba(255,255,255,0.06);
+  --bg-card-hover: rgba(255,255,255,0.1);
+  --text-primary: #f0f0f5;
+  --text-secondary: #8a8fa8;
+  --accent-sun: #f59e0b;
+  --accent-moon: #94a3b8;
+  --accent-water: #06b6d4;
+  --accent-temp: #ef4444;
+  --border: rgba(255,255,255,0.08);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated Background */
+.bg-gradient {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(135deg, #0a0e1a 0%, #1a1040 50%, #0a1628 100%);
+  z-index: 0;
+}
+
+.stars {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Header */
+.header {
+  position: relative;
+  z-index: 10;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 4px 15px rgba(245,158,11,0.3);
+}
+
+.logo-text {
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.time-display {
+  text-align: right;
+}
+
+.time-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.time-date {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Main Container */
+.main {
+  position: relative;
+  z-index: 10;
+  padding: 0 24px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Location Bar */
+.location-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 24px;
+  backdrop-filter: blur(20px);
+}
+
+.loc-icon { font-size: 18px; }
+.loc-text { font-size: 14px; font-weight: 500; }
+.loc-coords { font-size: 12px; color: var(--text-secondary); margin-left: auto; }
+
+/* Sky Canvas */
+.sky-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 24px;
+  backdrop-filter: blur(20px);
+  position: relative;
+  overflow: hidden;
+}
+
+.sky-section h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sky-canvas-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#skyCanvas {
+  width: 100%;
+  height: 300px;
+  display: block;
+  border-radius: 14px;
+}
+
+.sky-info {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sky-info-item {
+  flex: 1;
+  min-width: 120px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+
+.sky-info-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.sky-info-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.sky-info-value.sun { color: var(--accent-sun); }
+.sky-info-value.moon { color: var(--accent-moon); }
+
+/* Grid */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(20px);
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+}
+
+.card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Moon Card */
+.moon-visual {
+  width: 120px;
+  height: 120px;
+  margin: 10px auto;
+  position: relative;
+}
+
+#moonCanvas {
+  width: 120px;
+  height: 120px;
+}
+
+.moon-phase-text {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent-moon);
+  margin-top: 10px;
+}
+
+.moon-illumination {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+/* Temperature Card */
+.temp-display {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.temp-value {
+  font-size: 64px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ef4444, #f97316);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+
+.temp-unit {
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.temp-feels {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+.temp-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.temp-detail {
+  background: rgba(255,255,255,0.04);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+
+.temp-detail-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.temp-detail-value {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+/* Map Card */
+.map-card {
+  grid-column: 1 / -1;
+}
+
+#mapCanvas {
+  width: 100%;
+  height: 350px;
+  border-radius: 14px;
+  display: block;
+}
+
+.map-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* Sun Arc Info */
+.sun-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 0 10px;
+}
+
+.sun-time {
+  text-align: center;
+}
+
+.sun-time-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sun-time-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent-sun);
+  margin-top: 4px;
+}
+
+/* Loading */
+.loading-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg-primary);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.5s;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader {
+  width: 60px;
+  height: 60px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent-sun);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .header { padding: 16px; }
+  .main { padding: 0 16px 30px; }
+  .grid-3 { grid-template-columns: 1fr; }
+  #skyCanvas { height: 220px; }
+  #mapCanvas { height: 250px; }
+  .temp-value { font-size: 48px; }
+  .sky-info { flex-direction: column; }
+}
+
+/* Pulse animation for live dot */
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+  display: inline-block;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+}
+
+.water-info {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.water-stat {
+  background: rgba(6,182,212,0.08);
+  border: 1px solid rgba(6,182,212,0.15);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+
+.water-stat-label {
+  font-size: 11px;
+  color: var(--accent-water);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.water-stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader"></div>
+  <div class="loading-text">Carregando dados do céu...</div>
+</div>
+
+<div class="bg-gradient"></div>
+<canvas class="stars" id="starsCanvas"></canvas>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">☀️</div>
+    <span class="logo-text">SkyView</span>
+  </div>
+  <div class="time-display">
+    <div class="time-value" id="liveTime">--:--:--</div>
+    <div class="time-date" id="liveDate">--</div>
+  </div>
+</header>
+
+<main class="main">
+  <!-- Location -->
+  <div class="location-bar">
+    <span class="loc-icon">📍</span>
+    <span class="loc-text" id="locText">Obtendo localização...</span>
+    <span class="loc-coords" id="locCoords">--</span>
+  </div>
+
+  <!-- Sky Visualization -->
+  <div class="sky-section">
+    <h2><span class="live-dot"></span> Céu em Tempo Real</h2>
+    <div class="sky-canvas-wrap">
+      <canvas id="skyCanvas"></canvas>
+    </div>
+    <div class="sun-times">
+      <div class="sun-time">
+        <div class="sun-time-label">Nascer</div>
+        <div class="sun-time-value" id="sunrise">--:--</div>
+      </div>
+      <div class="sun-time">
+        <div class="sun-time-label">Zênite</div>
+        <div class="sun-time-value" id="solarNoon">--:--</div>
+      </div>
+      <div class="sun-time">
+        <div class="sun-time-label">Pôr</div>
+        <div class="sun-time-value" id="sunset">--:--</div>
+      </div>
+    </div>
+    <div class="sky-info">
+      <div class="sky-info-item">
+        <div class="sky-info-label">Azimute Solar</div>
+        <div class="sky-info-value sun" id="sunAzimuth">--°</div>
+      </div>
+      <div class="sky-info-item">
+        <div class="sky-info-label">Elevação Solar</div>
+        <div class="sky-info-value sun" id="sunElevation">--°</div>
+      </div>
+      <div class="sky-info-item">
+        <div class="sky-info-label">Azimute Lunar</div>
+        <div class="sky-info-value moon" id="moonAzimuth">--°</div>
+      </div>
+      <div class="sky-info-item">
+        <div class="sky-info-label">Elevação Lunar</div>
+        <div class="sky-info-value moon" id="moonElevation">--°</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cards Grid -->
+  <div class="grid-3">
+    <!-- Moon Phase -->
+    <div class="card">
+      <h3>🌙 Fase da Lua</h3>
+      <div class="moon-visual">
+        <canvas id="moonCanvas" width="240" height="240"></canvas>
+      </div>
+      <div class="moon-phase-text" id="moonPhaseText">--</div>
+      <div class="moon-illumination" id="moonIllumination">--% iluminada</div>
+    </div>
+
+    <!-- Temperature -->
+    <div class="card">
+      <h3>🌡️ Temperatura Atual</h3>
+      <div class="temp-display">
+        <div class="temp-value" id="tempValue">--<span class="temp-unit">°C</span></div>
+        <div class="temp-feels" id="tempFeels">Sensação: --°C</div>
+      </div>
+      <div class="temp-details">
+        <div class="temp-detail">
+          <div class="temp-detail-label">Mín</div>
+          <div class="temp-detail-value" id="tempMin">--°</div>
+        </div>
+        <div class="temp-detail">
+          <div class="temp-detail-label">Máx</div>
+          <div class="temp-detail-value" id="tempMax">--°</div>
+        </div>
+        <div class="temp-detail">
+          <div class="temp-detail-label">Umidade</div>
+          <div class="temp-detail-value" id="humidity">--%</div>
+        </div>
+        <div class="temp-detail">
+          <div class="temp-detail-label">Vento</div>
+          <div class="temp-detail-value" id="wind">-- km/h</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div class="card map-card">
+    <h3>🗺️ Localização & Águas</h3>
+    <canvas id="mapCanvas"></canvas>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#06b6d4"></div> Água / Mar</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div> Terra</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Sua Posição</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Distância ao Mar</div>
+    </div>
+    <div class="water-info">
+      <div class="water-stat">
+        <div class="water-stat-label">Dist. ao Mar</div>
+        <div class="water-stat-value" id="distSea">-- km</div>
+      </div>
+      <div class="water-stat">
+        <div class="water-stat-label">Maré</div>
+        <div class="water-stat-value" id="tideInfo">--</div>
+      </div>
+      <div class="water-stat">
+        <div class="water-stat-label">Temp. Água</div>
+        <div class="water-stat-value" id="waterTemp">--°C</div>
+      </div>
+      <div class="water-stat">
+        <div class="water-stat-label">Corpo d'água</div>
+        <div class="water-stat-value" id="nearestWater">--</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ===================== STARS BACKGROUND =====================
+(function drawStars() {
+  const c = document.getElementById('starsCanvas');
+  const ctx = c.getContext('2d');
+  let starsArr = [];
+
+  function init() {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    starsArr = [];
+    for (let i = 0; i < 200; i++) {
+      starsArr.push({
+        x: Math.random() * c.width,
+        y: Math.random() * c.height,
+        r: Math.random() * 1.5 + 0.3,
+        a: Math.random(),
+        da: (Math.random() - 0.5) * 0.02
+      });
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    starsArr.forEach(s => {
+      s.a += s.da;
+      if (s.a > 1 || s.a < 0.1) s.da *= -1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+
+  init();
+  animate();
+  window.addEventListener('resize', init);
+})();
+
+// ===================== UTILITIES =====================
+function degToRad(d) { return d * Math.PI / 180; }
+function radToDeg(r) { return r * 180 / Math.PI; }
+
+function formatTime(d) {
+  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// ===================== SUN & MOON CALCULATIONS =====================
+function getDayOfYear(date) {
+  const start = new Date(date.getFullYear(), 0, 0);
+  const diff = date - start;
+  return Math.floor(diff / (1000 * 60 * 60 * 24));
+}
+
+function calculateSunPosition(date, lat, lng) {
+  const N = getDayOfYear(date);
+  const B = degToRad((360 / 365) * (N - 81));
+  const eqt = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const declination = radToDeg(Math.asin(0.39782 * Math.sin(B)));
+
+  const solarNoon = 12 - (lng / 15) - eqt / 60;
+  const tzOffset = -date.getTimezoneOffset() / 60;
+
+  const hourAngle = radToDeg(Math.acos(
+    Math.cos(degToRad(90.833)) / (Math.cos(degToRad(lat)) * Math.cos(degToRad(declination))) -
+    Math.tan(degToRad(lat)) * Math.tan(degToRad(declination))
+  ));
+
+  const sunrise = solarNoon - hourAngle / 15;
+  const sunset = solarNoon + hourAngle / 15;
+
+  const now = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
+  const ha = radToDeg(((now - solarNoon) * 15));
+
+  const elev = radToDeg(Math.asin(
+    Math.sin(degToRad(lat)) * Math.sin(degToRad(declination)) +
+    Math.cos(degToRad(lat)) * Math.cos(degToRad(declination)) * Math.cos(degToRad(ha))
+  ));
+
+  const az = radToDeg(Math.acos(
+    (Math.sin(degToRad(declination)) - Math.sin(degToRad(elev)) * Math.sin(degToRad(lat))) /
+    (Math.cos(degToRad(elev)) * Math.cos(degToRad(lat)))
+  ));
+
+  if (ha > 0) return {
+    azimuth: az,
+    elevation: elev,
+    sunrise: sunrise,
+    sunset: sunset,
+    solarNoon: solarNoon
+  };
+  return {
+    azimuth: 360 - az,
+    elevation: elev,
+    sunrise: sunrise,
+    sunset: sunset,
+    solarNoon: solarNoon
+  };
+}
+
+function calculateMoonPosition(date, lat, lng) {
+  const N = getDayOfYear(date);
+  const L0 = (280.46646 + 0.9856474 * N) % 360;
+  const M0 = (357.52911 + 0.9856003 * N) % 360;
+
+  const moonL = (218.3165 + 13.176396 * N) % 360;
+  const moonM = (134.9634 + 13.064993 * N) % 360;
+
+  const elongation = ((moonL - L0) + 360) % 360;
+  const phase = (1 - Math.cos(degToRad(elongation))) / 2;
+
+  const moonDecl = radToDeg(Math.asin(Math.sin(degToRad(moonL)) * Math.cos(degToRad(5.14))));
+  const ra = moonL * 0.9;
+
+  const now = date.getHours() + date.getMinutes() / 60;
+  const lst = (100.46 + 0.985647 * N + lng + now * 15) % 360;
+  const ha = lst - ra;
+
+  const elev = radToDeg(Math.asin(
+    Math.sin(degToRad(lat)) * Math.sin(degToRad(moonDecl)) +
+    Math.cos(degToRad(lat)) * Math.cos(degToRad(moonDecl)) * Math.cos(degToRad(ha))
+  ));
+
+  const az = radToDeg(Math.acos(
+    (Math.sin(degToRad(moonDecl)) - Math.sin(degToRad(elev)) * Math.sin(degToRad(lat))) /
+    (Math.cos(degToRad(elev)) * Math.cos(degToRad(lat)))
+  ));
+
+  return {
+    azimuth: ha > 0 ? 360 - az : az,
+    elevation: elev,
+    phase: phase,
+    phaseName: getMoonPhaseName(phase, elongation)
+  };
+}
+
+function getMoonPhaseName(phase, elongation) {
+  if (phase < 0.03) return '🌑 Lua Nova';
+  if (elongation < 180) {
+    if (phase < 0.25) return '🌒 Crescente Côncava';
+    if (phase < 0.5) return '🌓 Quarto Crescente';
+    return '🌔 Crescente Convexa';
+  } else {
+    if (phase < 0.75) return '🌖 Minguante Convexa';
+    if (phase < 0.97) return '🌗 Quarto Minguante';
+    return '🌘 Minguante Côncava';
+  }
+}
+
+// ===================== TEMPERATURE (Simulated realistic) =====================
+function getSimulatedTemp(date, lat) {
+  const hour = date.getHours();
+  const dayOfYear = getDayOfYear(date);
+
+  // Seasonal variation based on hemisphere
+  const isSouth = lat < 0;
+  let baseTemp;
+
+  if (isSouth) {
+    // Southern hemisphere: warmer in Jan, cooler in Jul
+    const seasonal = Math.cos(degToRad((dayOfYear - 172) / 365 * 360));
+    baseTemp = 20 + seasonal * 10;
+  } else {
+    const seasonal = Math.cos(degToRad((dayOfYear - 172) / 365 * 360));
+    baseTemp = 20 - seasonal * 10;
+  }
+
+  // Daily variation
+  const dailyVariation = Math.sin(degToRad((hour - 6) / 24 * 360)) * 5;
+  const temp = baseTemp + dailyVariation;
+
+  return {
+    current: Math.round(temp),
+    feels: Math.round(temp + (Math.random() * 2 - 1)),
+    min: Math.round(baseTemp - 5 + Math.random() * 2),
+    max: Math.round(baseTemp + 5 - Math.random() * 2),
+    humidity: Math.round(55 + Math.random() * 30),
+    wind: Math.round(5 + Math.random() * 20)
+  };
+}
+
+// ===================== SKY CANVAS =====================
+function drawSky(canvas, sunData, moonData, lat, date) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.offsetWidth * 2;
+  const H = canvas.height = canvas.offsetHeight * 2;
+  ctx.scale(1, 1);
+
+  // Sky gradient based on sun elevation
+  const sunElev = sunData.elevation;
+  let skyTop, skyBottom;
+
+  if (sunElev > 10) {
+    skyTop = '#1e3a5f';
+    skyBottom = '#4a90d9';
+  } else if (sunElev > 0) {
+    skyTop = '#2d1b69';
+    skyBottom = '#f97316';
+  } else if (sunElev > -10) {
+    skyTop = '#0a0e1a';
+    skyBottom = '#4a1942';
+  } else {
+    skyTop = '#050810';
+    skyBottom = '#0a0e1a';
+  }
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, skyTop);
+  grad.addColorStop(1, skyBottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Horizon
+  const horizonY = H * 0.7;
+
+  // Ground
+  const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+  groundGrad.addColorStop(0, '#1a3a2a');
+  groundGrad.addColorStop(1, '#0a1a0a');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  // Stars (if night)
+  if (sunElev < -5) {
+    for (let i = 0; i < 100; i++) {
+      const sx = Math.random() * W;
+      const sy = Math.random() * horizonY;
+      const sr = Math.random() * 2 + 0.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.8 + 0.2})`;
+      ctx.fill();
+    }
+  }
+
+  // Sun arc path
+  const sunriseHA = Math.acos(
+    -Math.tan(degToRad(lat)) * Math.tan(degToRad(sunData.elevation > -10 ? sunData.elevation : 23.45 * Math.sin(degToRad(360 * (getDayOfYear(date) + 284) / 365))))
+  );
+
+  // Draw sun
+  if (sunElev > -6) {
+    const sunX = W / 2 + (sunData.azimuth - 180) / 180 * (W * 0.4);
+    const sunY = horizonY - (sunElev / 90) * horizonY;
+    const sunR = 30;
+
+    // Glow
+    const glowGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR * 5);
+    glowGrad.addColorStop(0, 'rgba(245,158,11,0.4)');
+    glowGrad.addColorStop(0.5, 'rgba(245,158,11,0.1)');
+    glowGrad.addColorStop(1, 'rgba(245,158,11,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(sunX - sunR * 5, sunY - sunR * 5, sunR * 10, sunR * 10);
+
+    // Sun body
+    const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR);
+    sunGrad.addColorStop(0, '#fff7ed');
+    sunGrad.addColorStop(0.3, '#fbbf24');
+    sunGrad.addColorStop(1, '#f59e0b');
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    ctx.fillStyle = sunGrad;
+    ctx.fill();
+  }
+
+  // Draw moon
+  if (moonData.elevation > -6) {
+    const moonX = W / 2 + (moonData.azimuth - 180) / 180 * (W * 0.4);
+    const moonY = horizonY - (moonData.elevation / 90) * horizonY;
+    const moonR = 20;
+
+    // Glow
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, moonR * 4);
+    moonGlow.addColorStop(0, 'rgba(148,163,184,0.2)');
+    moonGlow.addColorStop(1, 'rgba(148,163,184,0)');
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(moonX - moonR * 4, moonY - moonR * 4, moonR * 8, moonR * 8);
+
+    // Moon body
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fill();
+
+    // Shadow
+    const phase = moonData.phase;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Horizon line
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY);
+  ctx.lineTo(W, horizonY);
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = `${W * 0.025}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText('N', W * 0.1, horizonY + W * 0.04);
+  ctx.fillText('L', W * 0.5, horizonY + W * 0.04);
+  ctx.fillText('S', W * 0.9, horizonY + W * 0.04);
+}
+
+// ===================== MOON PHASE CANVAS =====================
+function drawMoonPhase(canvas, phase) {
+  const ctx = canvas.getContext('2d');
+  const W = 240, H = 240;
+  const cx = W / 2, cy = H / 2, r = 90;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Moon glow
+  const glow = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.5);
+  glow.addColorStop(0, 'rgba(148,163,184,0.15)');
+  glow.addColorStop(1, 'rgba(148,163,184,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Moon base
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fill();
+
+  // Shadow
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  const illumination = 1 - phase * 2;
+
+  if (phase <= 0.5) {
+    // Waxing
+    const shadowX = cx + r * (1 - 2 * phase);
+    ctx.beginPath();
+    ctx.ellipse(shadowX, cy, Math.abs(r * (1 - 2 * phase)), r, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15,23,42,0.85)';
+    ctx.fill();
+  } else {
+    // Waning
+    const shadowX = cx - r * (2 * phase - 1);
+    ctx.beginPath();
+    ctx.ellipse(shadowX, cy, Math.abs(r * (2 * phase - 1)), r, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15,23,42,0.85)';
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Surface details
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  const craters = [
+    { x: cx - 25, y: cy - 30, r: 12 },
+    { x: cx + 30, y: cy + 15, r: 18 },
+    { x: cx - 10, y: cy + 40, r: 8 },
+    { x: cx + 40, y: cy - 20, r: 10 },
+    { x: cx - 40, y: cy + 10, r: 14 },
+  ];
+
+  craters.forEach(cr => {
+    ctx.beginPath();
+    ctx.arc(cr.x, cr.y, cr.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(100,116,139,0.3)';
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+// ===================== MAP CANVAS =====================
+function drawMap(canvas, lat, lng, isNearWater) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.offsetWidth * 2;
+  const H = canvas.height = canvas.offsetHeight * 2;
+
+  // Ocean background
+  const oceanGrad = ctx.createLinearGradient(0, 0, 0, H);
+  oceanGrad.addColorStop(0, '#0c4a6e');
+  oceanGrad.addColorStop(0.5, '#164e63');
+  oceanGrad.addColorStop(1, '#083344');
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw simplified continent shapes
+  drawContinents(ctx, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const x = (W / 10) * i;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let i = 0; i <= 8; i++) {
+    const y = (H / 8) * i;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Position marker
+  const mapX = ((lng + 180) / 360) * W;
+  const mapY = ((90 - lat) / 180) * H;
+
+  // Pulse ring
+  const pulseR = 20 + Math.sin(Date.now() / 500) * 8;
+  ctx.beginPath();
+  ctx.arc(mapX, mapY, pulseR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(245,158,11,0.3)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(mapX, mapY, pulseR + 10, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(245,158,11,0.15)';
+  ctx.stroke();
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(mapX, mapY, 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Label
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 18px Inter';
+  ctx.textAlign = 'center';
+  ctx.fillText('📍 Sua Posição', mapX, mapY - 25);
+
+  // Water overlay animation
+  const time = Date.now() / 2000;
+  ctx.fillStyle = 'rgba(6,182,212,0.05)';
+  for (let i = 0; i < 5; i++) {
+    const wx = (W * 0.2) + Math.sin(time + i) * W * 0.1;
+    const wy = (H * 0.3) + Math.cos(time + i * 0.7) * H * 0.05;
+    ctx.beginPath();
+    ctx.arc(wx, wy, 30 + i * 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawContinents(ctx, W, H) {
+  const continentColor = 'rgba(34,197,94,0.25)';
+  const strokeColor = 'rgba(34,197,94,0.4)';
+
+  ctx.fillStyle = continentColor;
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 2;
+
+  // Simplified South America
+  const sa = [
+    [0.28, 0.35], [0.32, 0.30], [0.35, 0.28], [0.38, 0.30],
+    [0.40, 0.35], [0.42, 0.42], [0.40, 0.50], [0.38, 0.58],
+    [0.36, 0.65], [0.34, 0.70], [0.32, 0.72], [0.30, 0.68],
+    [0.28, 0.60], [0.27, 0.50], [0.27, 0.42]
+  ];
+
+  ctx.beginPath();
+  ctx.moveTo(sa[0][0] * W, sa[0][1] * H);
+  sa.forEach(p => ctx.lineTo(p[0] * W, p[1] * H));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Simplified Africa
+  const af = [
+    [0.48, 0.32], [0.52, 0.28], [0.55, 0.30], [0.57, 0.35],
+    [0.58, 0.42], [0.56, 0.50], [0.55, 0.58], [0.53, 0.65],
+    [0.51, 0.70], [0.49, 0.68], [0.47, 0.60], [0.46, 0.50],
+    [0.46, 0.40]
+  ];
+
+  ctx.beginPath();
+  ctx.moveTo(af[0][0] * W, af[0][1] * H);
+  af.forEach(p => ctx.lineTo(p[0] * W, p[1] * H));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Simplified North America
+  const na = [
+    [0.12, 0.20], [0.18, 0.18], [0.25, 0.20], [0.30, 0.25],
+    [0.28, 0.30], [0.25, 0.35], [0.22, 0.38], [0.18, 0.35],
+    [0.15, 0.30], [0.12, 0.25]
+  ];
+
+  ctx.beginPath();
+  ctx.moveTo(na[0][0] * W, na[0][1] * H);
+  na.forEach(p => ctx.lineTo(p[0] * W, p[1] * H));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Simplified Europe
+  const eu = [
+    [0.46, 0.18], [0.50, 0.16], [0.54, 0.18], [0.55, 0.22],
+    [0.52, 0.26], [0.48, 0.28], [0.45, 0.25], [0.44, 0.22]
+  ];
+
+  ctx.beginPath();
+  ctx.moveTo(eu[0][0] * W, eu[0][1] * H);
+  eu.forEach(p => ctx.lineTo(p[0] * W, p[1] * H));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Simplified Australia
+  const au = [
+    [0.75, 0.55], [0.80, 0.52], [0.85, 0.55], [0.86, 0.60],
+    [0.83, 0.65], [0.78, 0.66], [0.74, 0.62], [0.73, 0.58]
+  ];
+
+  ctx.beginPath();
+  ctx.moveTo(au[0][0] * W, au[0][1] * H);
+  au.forEach(p => ctx.lineTo(p[0] * W, p[1] * H));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+// ===================== DISTANCE TO SEA (Simplified) =====================
+function estimateDistanceToSea(lat, lng) {
+  // Simplified coastline check
+  const coastlines = [
+    // Brazil East Coast
+    { lat: -22.9, lng: -43.2, name: 'Oceano Atlântico' },
+    // Brazil North Coast
+    { lat: -3.7, lng: -38.5, name: 'Oceano Atlântico' },
+    // US East Coast
+    { lat: 40.7, lng: -74.0, name: 'Oceano Atlântico' },
+    // US West Coast
+    { lat: 34.0, lng: -118.2, name: 'Oceano Pacífico' },
+    // Portugal
+    { lat: 38.7, lng: -9.1, name: 'Oceano Atlântico' },
+    // Spain
+    { lat: 41.4, lng: 2.2, name: 'Mar Mediterrâneo' },
+    // UK
+    { lat: 51.5, lng: -0.1, name: 'Canal da Mancha' },
+    // Japan
+    { lat: 35.7, lng: 139.7, name: 'Oceano Pacífico' },
+    // Australia
+    { lat: -33.9, lng: 151.2, name: 'Oceano Pacífico' },
+    // South Africa
+    { lat: -33.9, lng: 18.4, name: 'Oceano Atlântico' },
+  ];
+
+  let minDist = Infinity;
+  let nearestName = 'Oceano';
+
+  coastlines.forEach(cl => {
+    const d = Math.sqrt(Math.pow(lat - cl.lat, 2) + Math.pow(lng - cl.lng, 2));
+    if (d < minDist) {
+      minDist = d;
+      nearestName = cl.name;
+    }
+  });
+
+  // Rough km estimation (1 degree ≈ 111km)
+  const km = minDist * 111;
+  return { distance: Math.round(km), name: nearestName };
+}
+
+// ===================== MAIN APP =====================
+let userLat = -15.79;
+let userLng = -47.88;
+let locationName = 'Brasília, Brasil';
+
+function updateAll() {
+  const now = new Date();
+
+  // Time display
+  document.getElementById('liveTime').textContent = formatTime(now);
+  document.getElementById('liveDate').textContent = formatDate(now);
+
+  // Sun
+  const sunData = calculateSunPosition(now, userLat, userLng);
+  const sunriseTime = new Date(now);
+  sunriseTime.setHours(Math.floor(sunData.sunrise), (sunData.sunrise % 1) * 60, 0);
+  const sunsetTime = new Date(now);
+  sunsetTime.setHours(Math.floor(sunData.sunset), (sunData.sunset % 1) * 60, 0);
+  const noonTime = new Date(now);
+  noonTime.setHours(Math.floor(sunData.solarNoon), (sunData.solarNoon % 1) * 60, 0);
+
+  document.getElementById('sunrise').textContent = sunriseTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('sunset').textContent = sunsetTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('solarNoon').textContent = noonTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  document.getElementById('sunAzimuth').textContent = Math.round(sunData.azimuth) + '°';
+  document.getElementById('sunElevation').textContent = Math.round(sunData.elevation) + '°';
+
+  // Moon
+  const moonData = calculateMoonPosition(now, userLat, userLng);
+  document.getElementById('moonAzimuth').textContent = Math.round(moonData.azimuth) + '°';
+  document.getElementById('moonElevation').textContent = Math.round(moonData.elevation) + '°';
+  document.getElementById('moonPhaseText').textContent = moonData.phaseName;
+  document.getElementById('moonIllumination').textContent = Math.round(moonData.phase * 100) + '% iluminada';
+
+  // Temperature
+  const tempData = getSimulatedTemp(now, userLat);
+  document.getElementById('tempValue').innerHTML = tempData.current + '<span class="temp-unit">°C</span>';
+  document.getElementById('tempFeels').textContent = `Sensação: ${tempData.feels}°C`;
+  document.getElementById('tempMin').textContent = tempData.min + '°';
+  document.getElementById('tempMax').textContent = tempData.max + '°';
+  document.getElementById('humidity').textContent = tempData.humidity + '%';
+  document.getElementById('wind').textContent = tempData.wind + ' km/h';
+
+  // Water info
+  const seaInfo = estimateDistanceToSea(userLat, userLng);
+  document.getElementById('distSea').textContent = seaInfo.distance + ' km';
+  document.getElementById('nearestWater').textContent = seaInfo.name;
+
+  // Tide simulation
+  const tideHour = now.getHours() + now.getMinutes() / 60;
+  const tide = Math.sin(degToRad(tideHour * 15));
+  document.getElementById('tideInfo').textContent = tide > 0.3 ? '🌊 Subindo' : tide < -0.3 ? '🌅 Baixando' : '➡️ Estável';
+
+  // Water temperature
+  const waterTemp = Math.round(tempData.current - 3 + Math.random() * 2);
+  document.getElementById('waterTemp').textContent = waterTemp + '°C';
+
+  // Draw visuals
+  const skyCanvas = document.getElementById('skyCanvas');
+  drawSky(skyCanvas, sunData, moonData, userLat, now);
+
+  const moonCanvas = document.getElementById('moonCanvas');
+  drawMoonPhase(moonCanvas, moonData.phase);
+
+  const mapCanvas = document.getElementById('mapCanvas');
+  drawMap(mapCanvas, userLat, userLng, seaInfo.distance < 100);
+}
+
+// ===================== INIT =====================
+function init() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        locationName = `${userLat.toFixed(2)}°, ${userLng.toFixed(2)}°`;
+        document.getElementById('locText').textContent = locationName;
+        document.getElementById('locCoords').textContent = `${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+        finishInit();
+      },
+      () => {
+        // Default: Brasília
+        document.getElementById('locText').textContent = 'Brasília, Brasil (padrão)';
+        document.getElementById('locCoords').textContent = `${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+        finishInit();
+      },
+      { timeout: 5000 }
+    );
+  } else {
+    document.getElementById('locText').textContent = 'Geolocalização indisponível';
+    finishInit();
+  }
+}
+
+function finishInit() {
+  updateAll();
+  setInterval(updateAll, 1000);
+
+  setTimeout(() => {
+    document.getElementById('loadingOverlay').classList.add('hidden');
+  }, 800);
+}
+
+// Redraw map periodically for pulse animation
+setInterval(() => {
+  const mapCanvas = document.getElementById('mapCanvas');
+  const sunData = calculateSunPosition(new Date(), userLat, userLng);
+  const moonData = calculateMoonPosition(new Date(), userLat, userLng);
+  drawMap(mapCanvas, userLat, userLng, false);
+}, 2000);
+
+// Resize handler
+window.addEventListener('resize', () => {
+  updateAll();
+});
+
+init();
+</script>
+</body>
+</html>
+
